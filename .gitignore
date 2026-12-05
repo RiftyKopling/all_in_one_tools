@@ -32,3 +32,6 @@ build/
 # Environment
 .env
 .env.local
+test_markitdown.ipynb
+jurnal_1_.md
+jurnal 1.pdf

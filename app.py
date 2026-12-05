@@ -20,6 +20,7 @@ from backend.audio_compressor import compress_audio
 from backend.image_to_pdf import generate_pdf
 from backend.pdf_cropper import crop_pdf, render_page_preview, get_pdf_info
 from backend.qr_generator import generate_qr
+from backend.markdown_converter import convert_to_markdown
 
 
 st.set_page_config(page_title="File Compressor", page_icon="🗜️", layout="centered")
@@ -53,11 +54,12 @@ FILE_TYPES = {
 }
 
 # Main tabs
-tab_compress, tab_images_pdf, tab_pdf_crop, tab_qr = st.tabs([
+tab_compress, tab_images_pdf, tab_pdf_crop, tab_qr, tab_md = st.tabs([
     "🗜️ Kompres File",
     "📄 Images → PDF",
     "✂️ Potong PDF",
     "📱 QR Generator",
+    "📝 Markdown Converter",
 ])
 
 # ==================== TAB 1: KOMPRES FILE (EXISTING) ====================
@@ -575,3 +577,49 @@ with tab_qr:
         st.divider()
         st.subheader("Pratinjau QR Code")
         st.image(st.session_state.qr_bytes, use_container_width=True)
+        
+
+# ==================== TAB 5: MARKDOWN CONVERTER ====================
+with tab_md:
+    st.header("📝 File → Markdown")
+    st.caption("Konversi file yang diunggah menjadi format Markdown")
+
+    md_file = st.file_uploader(
+        "Upload file",
+        type=["pdf", "docx", "pptx", "xlsx", "html", "txt", "csv", "json"],
+        key="md_uploader",
+    )
+
+    if md_file:
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            input_path = os.path.join(tmp_dir, md_file.name)
+            with open(input_path, "wb") as f:
+                f.write(md_file.getbuffer())
+
+            try:
+                with st.spinner("Mengonversi ke Markdown..."):
+                    md_content = convert_to_markdown(input_path)   # ← panggil backend
+            except Exception as e:
+                st.error(f"Konversi gagal: {e}")
+                st.stop()
+
+            # Pratinjau
+            st.subheader("Pratinjau")
+            st.text_area("Konten Markdown", md_content, height=300, key="md_preview")
+
+            # Unduh
+            md_name = st.text_input(
+                "Nama file (tanpa ekstensi)",
+                value=os.path.splitext(md_file.name)[0],
+                key="md_download_name",
+            )
+            if not md_name.strip():
+                md_name = os.path.splitext(md_file.name)[0]
+
+            st.download_button(
+                "⬇️ Download Markdown",
+                data=md_content.encode("utf-8"),
+                file_name=md_name.strip() + ".md",
+                mime="text/markdown",
+                use_container_width=True,
+            )
